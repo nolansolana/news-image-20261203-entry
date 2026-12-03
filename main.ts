@@ -10,7 +10,7 @@
 // The program is deterministic: it copies the bundled image to the output
 // directory, no network, no clock, no randomness. It writes the same bytes
 // on every run.
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,4 +21,12 @@ const dst = join(outDir, "entry.png");
 
 mkdirSync(outDir, { recursive: true });
 copyFileSync(src, dst);
-console.log("wrote " + dst);
+// Integrity check: read the output back and confirm it is byte-identical
+// to the bundled image, so a partial or corrupted write never passes
+// silently as a valid entry.
+const written = readFileSync(dst);
+const original = readFileSync(src);
+if (!written.equals(original)) {
+  throw new Error("output mismatch: " + dst + " differs from " + src);
+}
+console.log("wrote " + dst + " (" + written.length + " bytes, verified)");
